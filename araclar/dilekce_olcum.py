@@ -10,16 +10,19 @@ karşılaştırılır. Etiket: değer metninin konumunda celiski.etiket_bul sonu
 import argparse
 import re
 import sys
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tests" / "sentetik_veri"))
 
-from dilekce_cesitlilik import GELISTIRME, SAKLI  # noqa: E402
+from dilekce_cesitlilik import GELISTIRME, SAKLI, SAKLI_DELIL, SAKLI_ETIKET  # noqa: E402
 
 from app.analiz.celiski import etiket_bul  # noqa: E402
 from app.analiz.cikarim import tr_kucuk  # noqa: E402
+from app.analiz.dilekce_model import model_ile_bolumle  # noqa: E402
 from app.analiz.iddia import Sayfa, _delil_turu, bolumle  # noqa: E402
+from app.analiz.modeller import model_olustur  # noqa: E402
 
 
 def _sade(s: str) -> str:
@@ -41,10 +44,15 @@ def _eslestir(beklenen: list[str], bulunan: list[str]) -> tuple[int, list[str], 
     return dogru, kacan, kalan
 
 
-def olc(dilekceler, ayrinti: bool) -> dict:
+def olc(dilekceler, ayrinti: bool, model=None) -> dict:
     s = {"iddia": [0, 0, 0], "delil": [0, 0, 0], "delil_tur": [0, 0], "etiket": [0, 0]}   # doğru, fazla, kaçan
     for d in dilekceler:
-        bolum = bolumle([Sayfa(1, d.metin)])
+        if model is None:
+            bolum = bolumle([Sayfa(1, d.metin)])
+        else:
+            bolum, reddedilen = model_ile_bolumle(model, [Sayfa(1, d.metin)])
+            if ayrinti and reddedilen:
+                print(f"  [{d.ad}] reddedilen: {reddedilen}")
         dogru, kacan, fazla = _eslestir(d.iddialar, [p.metin for p in bolum.iddialar])
         s["iddia"][0] += dogru; s["iddia"][1] += len(fazla); s["iddia"][2] += len(kacan)  # noqa: E702
         if ayrinti and (kacan or fazla):
@@ -89,14 +97,41 @@ def _yaz(ad: str, s: dict) -> None:
     print(f"  Etiket          : %{s['etiket'][0] / max(1, s['etiket'][1]) * 100:.0f} ({s['etiket'][0]}/{s['etiket'][1]})")
 
 
+def delil_turu_olc(dilekceler) -> tuple[int, int, list]:
+    """Bölümlemeden bağımsız: beklenen kalem metninin türü doğru mu."""
+    yanlis = [(k, t, _delil_turu(k)) for d in dilekceler for k, t in d.deliller if _delil_turu(k) != t]
+    toplam = sum(len(d.deliller) for d in dilekceler)
+    return toplam - len(yanlis), toplam, yanlis
+
+
 def main() -> None:
     ayr = argparse.ArgumentParser()
     ayr.add_argument("--ayrinti", action="store_true")
+    ayr.add_argument("--model", help="bölümlemeyi yerel modelle yap, ör. qwen3.5:4b (verilmezse kurallar)")
+    ayr.add_argument("--yalniz", choices=["gelistirme", "sakli"], help="yalnızca bu seti ölç")
     a = ayr.parse_args()
+    model = model_olustur(f"ollama:{a.model}") if a.model else None
     for ad, kume in (("GELİŞTİRME", GELISTIRME), ("SAKLI", SAKLI)):
+        if a.yalniz and tr_kucuk(ad).replace("ş", "s").replace("ı", "i") != a.yalniz:
+            continue
         if a.ayrinti:
-            print(f"--- {ad} ayrıntı ---")
-        _yaz(ad, olc(kume, a.ayrinti))
+            print(f"--- {ad} ayrıntı ---", flush=True)
+        basla = time.monotonic()
+        _yaz(ad, olc(kume, a.ayrinti, model))
+        if model:
+            print(f"  Süre            : {time.monotonic() - basla:.0f} sn ({len(kume)} dilekçe)", flush=True)
+    if not a.yalniz:
+        dogru, toplam, yanlis = delil_turu_olc(SAKLI_DELIL)
+        print(f"SAKLI_DELIL (delil türü, kalem metniyle): %{dogru / toplam * 100:.0f} ({dogru}/{toplam})")
+        for y in yanlis if a.ayrinti else []:
+            print(f"  {y}")
+        e = SAKLI_ETIKET[0]
+        sonuc = [(deger, b, etiket_bul(e.metin, e.metin.index(deger), e.metin.index(deger) + len(deger), tur))
+                 for deger, tur, b in e.etiketler]
+        dogru = sum(b == s for _, b, s in sonuc)
+        print(f"SAKLI_ETIKET (etiket): %{dogru / len(sonuc) * 100:.0f} ({dogru}/{len(sonuc)})")
+        for y in [x for x in sonuc if x[1] != x[2]] if a.ayrinti else []:
+            print(f"  {y}")
 
 
 if __name__ == "__main__":

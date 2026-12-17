@@ -105,6 +105,30 @@ def test_alintidaki_tarihler(alinti, beklenen):
     assert alintidaki_tarihler(alinti) == beklenen
 
 
+def test_alintinin_basindaki_sayfa_isareti_atilir():
+    # 2026-12-09 demo denetimi: qwen3.5:4b istemdeki "[SAYFA 1]" işaretini alıntıya katmıştı;
+    # doğru bulgu "alıntı belgede yok" diye reddediliyordu
+    sayfalar = ["BİLİRKİŞİ RAPORU\nDosya: İstanbul 7. Asliye Ticaret Mahkemesi 2025/1487 Esas"]
+    ham = {"tur": "kurum", "deger": "İstanbul 7. Asliye Ticaret Mahkemesi",
+           "alinti": "[SAYFA 1] Dosya: İstanbul 7. Asliye Ticaret Mahkemesi 2025/1487 Esas", "sayfa": 1}
+    bulgu = ham_bulguyu_dogrula(ham, sayfalar)
+    assert bulgu.alinti == "Dosya: İstanbul 7. Asliye Ticaret Mahkemesi 2025/1487 Esas"
+    ham["alinti"] = "[SAYFA 1]\nDosya: İstanbul 7. Asliye Ticaret Mahkemesi"
+    assert ham_bulguyu_dogrula(ham, sayfalar).tur == "kurum"
+
+
+@pytest.mark.parametrize("deger", [
+    "EK-3: Ödenmeyen faturalar listesi",   # 2026-12-09 demo denetiminde kurum sanılan başlık
+    "Ek 2 İhtarname",
+    "DAVALI: Çağlar Gıda Sanayi ve Ticaret A.Ş.",
+])
+def test_baslik_ya_da_etiket_ad_sayilmaz(deger):
+    sayfalar = [f"{deger}\nTarih Fatura No Açıklama Tutar"]
+    for tur in ("kurum", "kisi"):
+        ham = {"tur": tur, "deger": deger, "alinti": deger, "sayfa": 1}
+        assert ham_bulguyu_dogrula(ham, sayfalar) == "ad değil (başlık ya da etiket)"
+
+
 def test_sirket_eki_olan_kisi_kurum_sayilir_parantez_atilir():
     sayfalar = ["Davalı Ege Kırtasiye ve Yayıncılık Ltd. Şti. kiracıdır. Bilirkişi: Dr. Selma Koç (Mali Müşavir)"]
     sirket = ham_bulguyu_dogrula({"tur": "kisi", "deger": "Ege Kırtasiye ve Yayıncılık Ltd. Şti.",

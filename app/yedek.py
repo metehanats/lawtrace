@@ -20,6 +20,7 @@ Doğrulama:
     python -m app.yedek al [--hedef KLASÖR] [--dogrula]
     python -m app.yedek dogrula KLASÖR [--tam]
     python -m app.yedek liste
+    python -m app.yedek geri-yukle KLASÖR [--hedef-db AD] [--depolama-hedef KLASÖR]   # canlıya dokunmaz
     python -m app.yedek otomatik --sakla 14   # zamanlanmış görev: al + doğrula + eskileri sil + günlük
 
 Otomatik çalışma her denemeyi YEDEK_KLASORU/yedek-gunlugu.jsonl dosyasına yazar; yönetim ekranı
@@ -180,31 +181,101 @@ def _tam_dogrula(klasor: Path, dokum: bytes, sonuc: Dogrulama, db_url: str, yone
             sonuc.sorunlar.append(f"Geri yükleme başarısız: {geri.stderr.decode(errors='replace').strip()[:500]}")
             return
         with psycopg.connect(dbname=gecici_db, **yonetici) as c:
-            surum = c.execute("SELECT version_num FROM alembic_version").fetchone()[0]
-            belgeler = c.execute("SELECT depolama_anahtari, sha256_ozet FROM belge").fetchall()
-        if surum != sonuc.manifest["sema_surumu"]:
-            sonuc.sorunlar.append(f"Şema sürümü uyuşmuyor: {surum} / {sonuc.manifest['sema_surumu']}")
-        for anahtar, ozet in belgeler:
-            yol = klasor / DEPOLAMA / anahtar
-            if not yol.is_file():
-                sonuc.sorunlar.append(f"Belge kaydının dosyası yedekte yok: {anahtar}")
-                continue
-            try:
-                duz = kripto.belge_coz(yol.read_bytes(), anahtar=anahtar)
-            except Exception:
-                sonuc.sorunlar.append(f"Belge çözülemedi: {anahtar}")
-                continue
-            if hashlib.sha256(duz).hexdigest() != ozet:
-                sonuc.sorunlar.append(f"Belge özeti uyuşmuyor: {anahtar}")
-                continue
-            sonuc.dogrulanan_belge += 1
+            _kayitlari_denetle(c, klasor / DEPOLAMA, sonuc)
     finally:
         with psycopg.connect(dbname="postgres", autocommit=True, **yonetici) as c:
             c.execute(f'DROP DATABASE IF EXISTS "{gecici_db}" WITH (FORCE)')
 
 
+def _kayitlari_denetle(c, depolama_klasoru: Path, sonuc: Dogrulama) -> None:
+    """Geri yüklenmiş veritabanındaki her belge kaydının dosyasını çözüp özetini karşılaştırır."""
+    surum = c.execute("SELECT version_num FROM alembic_version").fetchone()[0]
+    belgeler = c.execute("SELECT depolama_anahtari, sha256_ozet FROM belge").fetchall()
+    if surum != sonuc.manifest["sema_surumu"]:
+        sonuc.sorunlar.append(f"Şema sürümü uyuşmuyor: {surum} / {sonuc.manifest['sema_surumu']}")
+    for anahtar, ozet in belgeler:
+        yol = depolama_klasoru / anahtar
+        if not yol.is_file():
+            sonuc.sorunlar.append(f"Belge kaydının dosyası yedekte yok: {anahtar}")
+            continue
+        try:
+            duz = kripto.belge_coz(yol.read_bytes(), anahtar=anahtar)
+        except Exception:
+            sonuc.sorunlar.append(f"Belge çözülemedi: {anahtar}")
+            continue
+        if hashlib.sha256(duz).hexdigest() != ozet:
+            sonuc.sorunlar.append(f"Belge özeti uyuşmuyor: {anahtar}")
+            continue
+        sonuc.dogrulanan_belge += 1
+
+
+@dataclass
+class GeriYukleme:
+    veritabani: str
+    depolama: Path
+    dogrulama: Dogrulama
+
+
+def geri_yukle(klasor: Path, *, db_url: str, yonetici_parolasi: str | None, hedef_db: str | None = None,
+               depolama_hedef: Path | None = None) -> GeriYukleme:
+    """Yedeği YENİ bir veritabanına ve YENİ bir belge klasörüne açar; canlı veriye dokunmaz.
+
+    Yedek önce doğrulanır (özetler, anahtar izi). Geri yüklenen veritabanının sahibi uygulamanın kullanıcısıdır;
+    her belge kaydının dosyası yeni klasörden çözülüp özeti karşılaştırılır. Bir sorun çıkarsa oluşturulan
+    veritabanı ve klasör silinir. Sisteme geçmek, DATABASE_URL ve DEPOLAMA_KOKU değişkenlerini yeni değerlere
+    çevirip uygulamayı yeniden başlatmaktır; eski değerlere dönmek geri almaktır.
+    """
+    if not yonetici_parolasi:
+        raise YedekHatasi("Geri yükleme için AVUKAT_PG_SUPERPW tanımlı olmalı (veritabanı oluşturulur).")
+    on = dogrula(klasor)
+    if not on.tamam:
+        raise YedekHatasi("Yedek doğrulanamadı, geri yüklenmez: " + "; ".join(on.sorunlar))
+    u = make_url(db_url)
+    damga = klasor.name.removeprefix("yedek-").replace("-", "_")
+    hedef_db = hedef_db or f"{u.database}_geri_{damga}"
+    if hedef_db == u.database:
+        raise YedekHatasi("Hedef veritabanı canlı veritabanıyla aynı olamaz; geri yükleme canlı verinin üzerine yazmaz.")
+    if not re.fullmatch(r"[a-z0-9_]{1,60}", hedef_db):
+        raise YedekHatasi("Hedef veritabanı adı yalnızca küçük harf, rakam ve _ içerebilir.")
+    depolama_hedef = depolama_hedef or ayarlar.veri_koku() / f"depolama-geri-{damga}"
+    if depolama_hedef.exists() and any(depolama_hedef.iterdir()):
+        raise YedekHatasi(f"Hedef belge klasörü boş değil: {depolama_hedef}")
+
+    yonetici = dict(host=u.host or "localhost", port=u.port or 5432, user="postgres", password=yonetici_parolasi)
+    with psycopg.connect(dbname="postgres", autocommit=True, **yonetici) as c:
+        if c.execute("SELECT 1 FROM pg_database WHERE datname = %s", (hedef_db,)).fetchone():
+            raise YedekHatasi(f"{hedef_db} veritabanı zaten var.")
+        c.execute(f'CREATE DATABASE "{hedef_db}" OWNER "{u.username}"')
+    try:
+        dokum = kripto.yedek_coz((klasor / DOKUM).read_bytes(), ad=DOKUM)
+        args, ortam, _ = _pg_baglanti(u.set(username="postgres", password=yonetici_parolasi).render_as_string(False))
+        # --role: geri yüklenen nesnelerin sahibi uygulamanın kullanıcısı olur (postgres değil)
+        geri = subprocess.run([ayarlar.pg_araci("pg_restore"), *args, "--no-owner", "--no-acl",
+                               f"--role={u.username}", "-d", hedef_db], input=dokum, env=ortam, capture_output=True)
+        if geri.returncode != 0:
+            raise YedekHatasi(f"Geri yükleme başarısız: {geri.stderr.decode(errors='replace').strip()[:500]}")
+        if (klasor / DEPOLAMA).is_dir():
+            shutil.copytree(klasor / DEPOLAMA, depolama_hedef, dirs_exist_ok=True)
+        else:
+            depolama_hedef.mkdir(parents=True, exist_ok=True)
+        sonuc = Dogrulama(on.manifest)
+        with psycopg.connect(dbname=hedef_db, **yonetici) as c:
+            _kayitlari_denetle(c, depolama_hedef, sonuc)
+        if not sonuc.tamam:
+            raise YedekHatasi("Geri yüklenen veri doğrulanamadı: " + "; ".join(sonuc.sorunlar[:5]))
+    except BaseException:
+        with psycopg.connect(dbname="postgres", autocommit=True, **yonetici) as c:
+            c.execute(f'DROP DATABASE IF EXISTS "{hedef_db}" WITH (FORCE)')
+        shutil.rmtree(depolama_hedef, ignore_errors=True)
+        raise
+    return GeriYukleme(hedef_db, depolama_hedef, sonuc)
+
+
 _YEDEK_ADI = re.compile(r"yedek-\d{8}-\d{6}")
 GUNLUK = "yedek-gunlugu.jsonl"
+# Görevin süre sınırı 1 saat: bundan eski ve sonucu yazılmamış bir "başladı" kaydı yarıda kesilmiştir
+# (bilgisayar kapanmış, süreç sonlandırılmış). Böyle bir deneme önceden hiç iz bırakmıyordu.
+YARIDA_KALDI_SAAT = 1
 
 
 def yedekler(kok: Path) -> list[Path]:
@@ -239,7 +310,11 @@ def gunluge_yaz(kok: Path, kayit: dict) -> None:
 
 
 def durum(kok: Path) -> dict:
-    """Yönetim ekranı için: son başarılı yedek, son deneme ve saklanan yedek sayısı."""
+    """Yönetim ekranı için: son başarılı yedek, son deneme ve saklanan yedek sayısı.
+
+    Son kayıt sonucu yazılmamış bir "basladi" ise deneme ya hâlâ sürüyordur ("suruyor") ya da
+    YARIDA_KALDI_SAAT'ten eskiyse yarıda kesilmiştir ("hata" olarak gösterilir).
+    """
     son_deneme, son_basarili = None, None
     gunluk = kok / GUNLUK
     if gunluk.is_file():
@@ -251,11 +326,29 @@ def durum(kok: Path) -> dict:
             son_deneme = kayit
             if kayit.get("durum") == "basarili":
                 son_basarili = kayit
+    if son_deneme and son_deneme.get("durum") == "basladi":
+        yas = (datetime.now().astimezone() - datetime.fromisoformat(son_deneme["zaman"])).total_seconds() / 3600
+        son_deneme = {**son_deneme, "durum": "suruyor"} if yas < YARIDA_KALDI_SAAT else {
+            **son_deneme, "durum": "hata",
+            "mesaj": "Yedek yarıda kesildi (bilgisayar kapanmış ya da işlem sonlandırılmış olabilir)."}
     return {"son_basarili": son_basarili, "son_deneme": son_deneme, "yedek_sayisi": len(yedekler(kok))}
 
 
+def _yarim_kalanlari_temizle(kok: Path) -> None:
+    """Yarıda kesilmiş bir yedekten kalan ".yaziliyor" klasörlerini siler (yalnızca bu aracın adlandırdıkları)."""
+    sinir = datetime.now().timestamp() - YARIDA_KALDI_SAAT * 3600
+    for yol in kok.glob("yedek-*.yaziliyor") if kok.exists() else []:
+        if yol.is_dir() and _YEDEK_ADI.fullmatch(yol.name.removesuffix(".yaziliyor")) and yol.stat().st_mtime < sinir:
+            shutil.rmtree(yol, ignore_errors=True)
+
+
 def otomatik(kok: Path, *, sakla: int | None) -> dict:
-    """Zamanlanmış görevin çalıştırdığı adım: al, tam doğrula, buda, günlüğe yaz."""
+    """Zamanlanmış görevin çalıştırdığı adım: al, tam doğrula, buda, günlüğe yaz.
+
+    Başlarken günlüğe "basladi" yazılır; böylece sonucu yazılamadan kesilen deneme de görünür.
+    """
+    gunluge_yaz(kok, {"durum": "basladi"})
+    _yarim_kalanlari_temizle(kok)
     try:
         yol = yedek_al(kok, depolama_kok=ayarlar.depolama_koku(), db_url=ayarlar.veritabani_url())
         d = dogrula(yol, tam=True, yonetici_parolasi=os.environ.get("AVUKAT_PG_SUPERPW"))
@@ -293,6 +386,11 @@ def main() -> None:
     dg.add_argument("klasor", type=Path)
     dg.add_argument("--tam", action="store_true", help="geçici veritabanına geri yükleyerek doğrula")
     alt.add_parser("liste", help="yedekleri listele")
+    gy = alt.add_parser("geri-yukle", help="yedeği YENİ bir veritabanına ve belge klasörüne aç (canlıya dokunmaz)")
+    gy.add_argument("klasor", type=Path)
+    gy.add_argument("--hedef-db", default=None, help="varsayılan: <canlı ad>_geri_<yedek zamanı>")
+    gy.add_argument("--depolama-hedef", type=Path, default=None,
+                    help="varsayılan: <veri kökü>/depolama-geri-<yedek zamanı>")
     ot = alt.add_parser("otomatik", help="al + tam doğrula + eskileri sil + günlüğe yaz (zamanlanmış görev)")
     ot.add_argument("--sakla", type=int, default=None, help="saklanacak yedek sayısı (verilmezse silinmez)")
     secenek = ayr.parse_args()
@@ -312,6 +410,17 @@ def main() -> None:
                 _dogrula_yaz(yol, tam=True)
         elif secenek.komut == "dogrula":
             _dogrula_yaz(secenek.klasor, tam=secenek.tam)
+        elif secenek.komut == "geri-yukle":
+            g = geri_yukle(secenek.klasor, db_url=ayarlar.veritabani_url(),
+                           yonetici_parolasi=os.environ.get("AVUKAT_PG_SUPERPW"), hedef_db=secenek.hedef_db,
+                           depolama_hedef=secenek.depolama_hedef)
+            print(f"Geri yüklendi ve doğrulandı: {g.dogrulama.dogrulanan_belge} belge çözüldü, özetler tuttu.\n"
+                  f"  Veritabanı : {g.veritabani}\n  Belgeler   : {g.depolama}\n"
+                  "Canlı veriye dokunulmadı. Bu yedeğe geçmek için:\n"
+                  "  1. API, işçi ve arayüzü durdurun.\n"
+                  f"  2. DATABASE_URL'deki veritabanı adını {g.veritabani} yapın; DEPOLAMA_KOKU={g.depolama} tanımlayın.\n"
+                  "  3. Uygulamayı yeniden başlatın ve verileri kontrol edin.\n"
+                  "Geri almak için iki değişkeni eski değerlerine döndürüp uygulamayı yeniden başlatın.")
         else:
             for yol in yedekler(ayarlar.yedek_klasoru()):
                 m = json.loads((yol / MANIFEST).read_text(encoding="utf-8"))

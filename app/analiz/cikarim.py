@@ -323,9 +323,17 @@ def _istem(parca: list[tuple[int, str]]) -> str:
     return "\n\n".join(f"[SAYFA {no}]\n{metin}" for no, metin in parca)
 
 
+# Model zaman zaman istemdeki "[SAYFA n]" işaretini alıntının başına katar; işaret belgede yoktur
+_SAYFA_ISARETI = re.compile(r"^\s*\[SAYFA \d+\]\s*")
+# "EK-3: ..." gibi başlıklar ve "DAVALI: ..." gibi etiketli satırlar ad değildir.
+# Kişi ve kurum adında iki nokta geçmez; "Ek 2", "EK-3" ile başlayan ad da olmaz.
+_AD_OLMAYAN = re.compile(r":|^ek[\s\-]*\d")
+
+
 def ham_bulguyu_dogrula(ham: dict, sayfalar: list[str]) -> Bulgu | str:
     """Doğrulanmış Bulgu ya da reddetme nedeni."""
     tur, deger, alinti, sayfa = ham.get("tur"), str(ham.get("deger", "")), str(ham.get("alinti", "")), ham.get("sayfa")
+    alinti = _SAYFA_ISARETI.sub("", alinti)
     if tur not in TURLER:
         return "bilinmeyen tür"
     if not isinstance(sayfa, int) or not 1 <= sayfa <= len(sayfalar):
@@ -337,6 +345,8 @@ def ham_bulguyu_dogrula(ham: dict, sayfalar: list[str]) -> Bulgu | str:
     else:
         normal = ad_normalle(deger) or None
         tur = tur_duzelt(tur, deger)
+        if normal and _AD_OLMAYAN.search(tr_kucuk(normal)):
+            return "ad değil (başlık ya da etiket)"
     if not normal:
         return "değer biçimi geçersiz"
     konum = alinti_bul(sayfalar[sayfa - 1], alinti)

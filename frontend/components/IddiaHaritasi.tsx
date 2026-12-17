@@ -27,9 +27,9 @@ export default function IddiaHaritasi({ dilekceler }: { dilekceler: DilekceHarit
       <h3 className="grup-baslik">İddia–delil haritası</h3>
       {dilekceler.map((d) => <Dilekce key={d.belge_id} d={d} />)}
       <p className="ipucu">
-        İddialar dilekçenin AÇIKLAMALAR / SAVUNMALAR bölümünden, delil kalemleri DELİLLER bölümünden okunur.
-        Bağlar metindeki izlere dayanır (ek numarası, belge adı, aynı tarih/tutar); belgenin iddiayı
-        doğruladığı anlamına gelmez. Başlıksız dilekçeler haritalanmaz.
+        İddiaları ve delil kalemlerini analiz sırasında yerel model ayırır; her biri dilekçede birebir
+        bulunarak gösterilir (analiz edilmemiş dilekçe başlıklarından okunur). Bağlar metindeki izlere
+        dayanır (ek numarası, belge adı, aynı tarih/tutar); belgenin iddiayı doğruladığı anlamına gelmez.
       </p>
     </section>
   );
@@ -87,6 +87,14 @@ function IddiaSatiri({ d, i }: { d: DilekceHaritasi; i: Iddia }) {
       <div className="alinti-kucuk">
         “{i.metin}”{" "}
         <Link className="ipucu" href={kaynakAdresi(d.belge_id, i.sayfa_no, i.bas, i.bit)}>s. {i.sayfa_no}</Link>
+        {i.devam_sayfa_no !== null && i.devam_bas !== null && i.devam_bit !== null ? (
+          <>
+            <span className="ipucu">–</span>
+            <Link className="ipucu" href={kaynakAdresi(d.belge_id, i.devam_sayfa_no, i.devam_bas, i.devam_bit)}>
+              {i.devam_sayfa_no}
+            </Link>
+          </>
+        ) : null}
       </div>
       {i.dayanaksiz ? (
         <div className="ipucu" style={{ marginTop: 4 }}>

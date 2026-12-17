@@ -46,6 +46,26 @@ def _konum(metin: str, deger_metni: str) -> tuple[int, int]:
     ("- 03.11.2024 tarihli fatura: 120.000,00 TL", "03.11.2024", "tarih", None),
     # Etiket başka satırda ise sayılmaz
     ("Dava değeri aşağıdadır.\n120.000 TL ödendi", "120.000 TL", "tutar", None),
+    # "Etiket:" kendinden SONRAKİ değeri tanımlar; önceki değere etiket olmaz (epikriz satırı yanlış
+    # çelişki üretiyordu: yatış tarihi de "taburcu tarihi" sayılıyordu)
+    ("Yatış tarihi: 20.01.2025 · Taburcu: 24.01.2025", "20.01.2025", "tarih", "yatış tarihi"),
+    ("Yatış tarihi: 20.01.2025 · Taburcu: 24.01.2025", "24.01.2025", "tarih", "taburcu tarihi"),
+    ("Yatış tarihi 20.01.2025, taburcu tarihi: 24.01.2025", "20.01.2025", "tarih", "yatış tarihi"),
+    # Alan ayracı ("·", "|") cümle sonu gibi pencereyi keser
+    ("Fatura 05.12.2024 | Dava değeri 10.000 TL", "05.12.2024", "tarih", None),
+    # Değerden sonra gelen ve iki nokta almayan etiket yine sayılır
+    ("28 Şubat 2025'de iş akdi feshedilmiştir", "28 Şubat 2025", "tarih", "fesih tarihi"),
+    # 2026-12-17: koşullu kalıplar yalnızca bağlam kelimesi aynı cümledeyse sayılır
+    ("Daire 01.05.2019 başlangıç tarihli sözleşme ile kiralanmıştır.", "01.05.2019", "tarih",
+     "kira başlangıç tarihi"),
+    ("İşçi 01.05.2019 başlangıç tarihli sözleşme ile çalışmıştır.", "01.05.2019", "tarih", "sözleşme tarihi"),
+    ("Müvekkil 12.09.2016 tarihinden itibaren operatör olarak çalışmıştır.", "12.09.2016", "tarih",
+     "işe başlama tarihi"),
+    ("Faiz 12.09.2016 tarihinden itibaren işletilmelidir.", "12.09.2016", "tarih", None),
+    ("48.900,00 TL bedelli mobilya takımı satın almıştır.", "48.900,00 TL", "tutar", "satış bedeli"),
+    ("Aylık 9.000,00 TL bedelli kira ödenmektedir.", "9.000,00 TL", "tutar", None),
+    ("Müvekkilin son brüt maaşı 34.200,00 TL'dir.", "34.200,00 TL", "tutar", "son ücret"),
+    ("HARÇ DEĞERİ : 21.600,00 TL", "21.600,00 TL", "tutar", "dava değeri"),
 ])
 def test_etiket_bul(metin, deger, tur, beklenen):
     assert etiket_bul(metin, *_konum(metin, deger), tur) == beklenen

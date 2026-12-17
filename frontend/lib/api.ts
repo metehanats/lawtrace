@@ -3,6 +3,9 @@
 
 export class OturumYok extends Error {}
 
+export const API_KAPALI =
+  "Uygulama sunucusu yanıt vermiyor. Sunucunun (calistir\\api.ps1) çalıştığından emin olun ya da uygulamayı çalıştıran kişiye haber verin.";
+
 export class ApiHatasi extends Error {
   constructor(public durum: number, mesaj: string) {
     super(mesaj);
@@ -19,7 +22,9 @@ export async function api<T>(yol: string, secenek: RequestInit = {}): Promise<T>
       if (typeof govde.detail === "string") mesaj = govde.detail;
       else if (yanit.status === 422) mesaj = "Gönderilen bilgiler geçersiz.";
     } catch {
-      // gövde JSON değil
+      // Gövde JSON değil: yanıt FastAPI'den değil, aradaki yönlendirmeden gelmiştir. 5xx ise
+      // uygulama sunucusu (API) kapalıdır ya da yanıt vermiyordur.
+      if (yanit.status >= 500) mesaj = API_KAPALI;
     }
     throw new ApiHatasi(yanit.status, mesaj);
   }
@@ -98,9 +103,17 @@ export const HEDEF_TURU: Record<string, string> = {
   oturum: "Oturum", buro: "Büro", denetim_kaydi: "Denetim kaydı",
 };
 
+export type SistemDurumu = {
+  isci_calisiyor: boolean;
+  son_nabiz: string | null;
+  bekleyen_gorev: number;
+  islenmeyen_gorev: number;   // çalışan hiçbir işçinin almadığı bekleyen görev
+};
+
 export type YedekDurumu = {
   son_basarili: { zaman: string; klasor: string; belge_sayisi: number; dogrulanan_belge: number; silinen: string[] } | null;
-  son_deneme: { zaman: string; durum: "basarili" | "hata"; mesaj?: string } | null;
+  // suruyor: deneme başladı, sonucu henüz yazılmadı; yarıda kesilen deneme "hata" olarak gelir
+  son_deneme: { zaman: string; durum: "basarili" | "hata" | "suruyor"; mesaj?: string } | null;
   yedek_sayisi: number;
   uyari: boolean;   // son başarılı yedek 36 saatten eski ya da son deneme hatalı
 };
@@ -348,6 +361,10 @@ export type Iddia = {
   metin: string;
   baglar: IddiaBagi[];
   dayanaksiz: boolean;
+  // Sayfa sonunda bölünen iddianın sonraki sayfadaki devamı
+  devam_sayfa_no: number | null;
+  devam_bas: number | null;
+  devam_bit: number | null;
 };
 
 export type DelilKalemi = {

@@ -17,7 +17,7 @@ test("oturum yoksa korumalı sayfa girişe yönlendirir ve sonra geri döner", a
   await page.goto("/muvekkiller");
   await expect(page).toHaveURL(/\/giris\?donus=%2Fmuvekkiller/);
   await page.getByLabel("E-posta").fill(HESAP.avukat);
-  await page.getByLabel("Parola").fill((await import("./ortak")).DEMO_PAROLA);
+  await page.getByLabel("Parola", { exact: true }).fill((await import("./ortak")).DEMO_PAROLA);
   await page.getByRole("button", { name: "Giriş yap" }).click();
   await expect(page.getByRole("heading", { name: "Müvekkiller" })).toBeVisible();
 });

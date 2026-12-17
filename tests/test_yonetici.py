@@ -185,3 +185,23 @@ def test_buro_adi_degisir_denetime_yazilir(conn, web, buro):
     assert hedef_tur == "buro" and ayrinti == {"ad": ["Örnek Hukuk Bürosu", "Yeni Büro Adı"]}
     assert yon.put("/yonetim/buro/ad", json={"ad": "   "}).status_code == 422
     assert _oturum("avk@ornek.test").put("/yonetim/buro/ad", json={"ad": "Olmaz"}).status_code == 403
+
+
+def test_yonetici_kilitli_hesabin_kilidini_acar(conn, web, buro):
+    # Art arda hatalı girişle kilitlenmiş avukat
+    for _ in range(5):
+        TestClient(app).post("/oturum/giris", json={"e_posta": "avk@ornek.test", "parola": "yanlis-parola-0000"})
+    assert TestClient(app).post("/oturum/giris", json={"e_posta": "avk@ornek.test", "parola": PAROLA}).status_code != 200
+    yon = _oturum("yon@ornek.test")
+    satir = next(k for k in yon.get("/yonetim/kullanicilar").json()["kullanicilar"] if k["e_posta"] == "avk@ornek.test")
+    assert satir["kilitli"] is True
+
+    # Avukat başkasının kilidini açamaz; başka büronun yöneticisi bu kişiyi bulamaz
+    diger_buro = conn.execute(text("INSERT INTO buro (ad) VALUES ('Başka Büro') RETURNING id")).scalar_one()
+    yonetim.kullanici_ekle(conn, buro_id=str(diger_buro), ad_soyad="Av. Yabancı Yönetici",
+                           e_posta="yabanci.yon@ornek.test", rol="yonetici", parola=PAROLA)
+    assert _oturum("yabanci.yon@ornek.test").post(f"/yonetim/kullanicilar/{buro['avukat']}/kilit-ac").status_code == 404
+
+    assert yon.post(f"/yonetim/kullanicilar/{buro['avukat']}/kilit-ac").status_code == 204
+    _oturum("avk@ornek.test")          # kilit kalktı: doğru parolayla girilir
+    assert any(a == {"islem": "kilit_ac"} for _, a in _denetim(conn, buro["buro"], "guncelleme"))

@@ -49,11 +49,35 @@ bulguları kaynak sayfa ve alıntılarıyla gösteren ve avukatın onayına aça
 - [x] Bulgu düzeltme ve avukatın etiket seçmesi; müvekkil, dava ve kullanıcı düzenleme; kapalı dosya salt okunur
 - [x] Yönetim ekranları, denetim kaydı ekranı, şifreli ve doğrulanan otomatik yedek
 - [x] Arayüz testleri (Playwright, Microsoft Edge)
+- [x] Dilekçe bölümleme yerel modelle: iddialar ve delil kalemleri kaynakla doğrulanır, sayfa sonunda bölünen iddia birleşir; model yoksa kurallar
+- [x] Delil türü (dosyada, eksik, dış kaynak, belge dışı) ve değer etiketleri (çelişki tespiti için) iyileştirildi
+- [x] Tek komutla başlatma, işçi durumu göstergesi, yedekten güvenli geri yükleme
+
+## Kurulum
+
+Python paketleri, testleri geçen sürümlere kilitlidir (`requirements.lock`):
+
+```powershell
+python -m venv .venv
+.venv\Scripts\python.exe -m pip install -r requirements.lock
+cd frontend; npm ci
+```
 
 ## Çalıştırma
 
 Gizli değerler dosyalarda değil, kullanıcı ortam değişkenlerinde tutulur: `DATABASE_URL`, `MUVEKKIL_ANAHTARI`
-(şifreleme anahtarı) ve testler için `AVUKAT_PG_SUPERPW`. Sonra (PowerShell, proje kökünde):
+(şifreleme anahtarı) ve testler için `AVUKAT_PG_SUPERPW`.
+
+Tek komutla (PowerShell, proje kökünde): veritabanını, API'yi, belge işleme işçisini ve arayüzü başlatır,
+zaten çalışana dokunmaz, hazır olunca tarayıcıyı açar. `-Durdur` hepsini kapatır.
+
+```powershell
+.\calistir\baslat.ps1
+.\calistir\baslat.ps1 -Durdur
+```
+
+İşçi çalışmıyorken bekleyen iş varsa arayüz her sayfada uyarır; yönetim sayfasında işçinin durumu görünür.
+Parçaları ayrı ayrı başlatmak için:
 
 ```powershell
 .\db\db-baslat.ps1        # veritabanı
@@ -61,3 +85,18 @@ Gizli değerler dosyalarda değil, kullanıcı ortam değişkenlerinde tutulur: 
 .\calistir\isci.ps1       # belge işleme işçisi (ayrı terminal)
 .\calistir\arayuz.ps1     # arayüz: http://localhost:3000 (ayrı terminal)
 ```
+
+## Yedekten geri yükleme
+
+Yedekler her gün 18:30'da alınır ve tam doğrulanır (`calistir\yedek-gorevi.ps1`). Geri yükleme **canlı verinin
+üzerine yazmaz**: yedek yeni bir veritabanına ve yeni bir belge klasörüne açılır, her belge çözülüp özeti
+karşılaştırılır. Şifreleme anahtarı (`MUVEKKIL_ANAHTARI`) ve `AVUKAT_PG_SUPERPW` gerekir.
+
+```powershell
+.venv\Scripts\python.exe -m app.yedek liste
+.venv\Scripts\python.exe -m app.yedek geri-yukle <yedek klasörü>
+```
+
+Komut, yeni veritabanının adını ve belge klasörünü yazar. Bu yedeğe geçmek için uygulamayı durdurun,
+`DATABASE_URL`'deki veritabanı adını ve `DEPOLAMA_KOKU`'nu bu değerlere çevirip yeniden başlatın. Geri almak
+için değişkenleri eski değerlerine döndürmek yeter; eski veri olduğu gibi durur.

@@ -15,6 +15,17 @@ if (-not $kok) { $kok = "$env:USERPROFILE\AvukatDosyaTakipVeri" }
 if ($Durdur) {
     & "$bin\pg_ctl.exe" -D "$kok\pgdata" -w stop
 } else {
-    & "$bin\pg_ctl.exe" -D "$kok\pgdata" -l "$kok\postgres.log" -w start
+    # pg_ctl, başlattığı sunucuya kendi çıktı kanalını devreder. Bu betik "| Out-Null" gibi bir boruyla
+    # çağrılırsa sunucu boruyu açık tutar ve çağıran hiç bitmez (zamanlanmış yedek böyle asılı kalıyordu).
+    # Bu yüzden pg_ctl kanalları bağlanmadan, ayrı bir süreç olarak başlatılır; yalnızca kendisi beklenir.
+    # Sunucunun çıktısı zaten -l ile günlüğe gider.
+    $bilgi = New-Object System.Diagnostics.ProcessStartInfo
+    $bilgi.FileName = "$bin\pg_ctl.exe"
+    $bilgi.Arguments = "-D `"$kok\pgdata`" -l `"$kok\postgres.log`" -w start"
+    $bilgi.UseShellExecute = $false
+    $bilgi.CreateNoWindow = $true
+    $surec = [System.Diagnostics.Process]::Start($bilgi)
+    $surec.WaitForExit()
+    if ($surec.ExitCode -ne 0) { Write-Host "pg_ctl başarısız (çıkış $($surec.ExitCode)); ayrıntı: $kok\postgres.log" }
     & "$bin\pg_isready.exe" -h localhost -p 5432
 }

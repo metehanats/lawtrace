@@ -2,6 +2,8 @@
 
 import itertools
 
+import pytest
+
 from sqlalchemy import text
 
 from app.analiz.iddia import DegerBulgusu, DosyaBelgesi, Sayfa, bolumle, harita_olustur
@@ -169,3 +171,19 @@ def test_erisimi_olmayan_haritayi_goremez(conn, acik, istemci):
     yabanci = ekle(conn, "INSERT INTO kullanici (buro_id, ad_soyad, e_posta, rol) "
                          "VALUES (:b, 'Yab', 'yab-iddia@ornek.test', 'avukat')", b=acik["buro"])
     assert _istek(istemci, "GET", f"/davalar/{acik['dava']}/iddia-haritasi", yabanci).status_code == 403
+
+
+@pytest.mark.parametrize("kalem, tur", [
+    ("Ticari defter ve kayıtlar", "eksik"),          # "kayıt" tek başına dış kaynak değil
+    ("Personel dosyası", "eksik"),
+    ("Banka dekontları", "eksik"),                   # tarafın elindeki banka belgesi
+    ("Müvekkilin banka hesap hareketleri", "dis_kaynak"),
+    ("Davalı şirket kayıtları", "dis_kaynak"),       # karşı tarafın kaydı
+    ("Konya 4. İcra Dairesi'nin 2025/1550 Esas sayılı dosyası", "dis_kaynak"),
+    ("hasar dosyası", "dis_kaynak"),
+    ("İmza incelemesi", "belge_disi"),
+    ("Kaza tespit tutanağı", "eksik"),
+])
+def test_delil_turu(kalem, tur):
+    from app.analiz.iddia import _delil_turu
+    assert _delil_turu(kalem) == tur

@@ -21,6 +21,8 @@ const nextConfig: NextConfig = {
     ];
   },
   poweredByHeader: false,
+  // next dev, yapay zekâ araçları için kendiliğinden AGENTS.md yazmasın (proje bu dosyayı kullanmıyor)
+  agentRules: false,
   // Arayüz testleri ayrı bir derleme klasörü kullanır; çalışan geliştirme sunucusunun .next'ine dokunmaz
   distDir: process.env.NEXT_DIST_DIR || ".next",
 };

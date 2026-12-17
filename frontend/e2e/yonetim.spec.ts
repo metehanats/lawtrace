@@ -51,6 +51,9 @@ test("yönetici büro adını ve kullanıcının adını değiştirir", async ({
   await page.getByRole("button", { name: "Kaydet" }).click();
   await expect(page.getByText("Büro adı değiştirildi.")).toBeVisible();
   await expect(page.getByText("Demo Hukuk Bürosu (test) · kullanıcılar ve büro ayarları")).toBeVisible();
+  // Test ortamında işçi çalışmıyor; yönetim kartı bunu gösterir
+  const isci = page.locator(".kart").filter({ has: page.getByRole("heading", { name: "Belge işleme" }) });
+  await expect(isci.getByText("Çalışmıyor")).toBeVisible();
 
   const satir = page.getByRole("row").filter({ hasText: "stajyer@demo.test" });
   await satir.getByRole("button", { name: "Düzenle" }).click();

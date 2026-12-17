@@ -2,7 +2,8 @@
 // Bir simgeyi değiştirmek için yalnızca bu dosya düzenlenir. Simgeler metnin rengini alır (currentColor).
 
 import {
-  IconArrowsDiff, IconBackpack, IconBriefcase, IconCalendarEvent, IconCheck, IconCrown, IconFiles, IconKey,
+  IconArrowsDiff, IconBackpack, IconBriefcase, IconCalendarEvent, IconCheck, IconCrown, IconEye, IconEyeOff,
+  IconFiles, IconKey,
   IconLayoutDashboard, IconListSearch, IconLockPassword, IconMoon, IconPower, IconScale, IconShieldLock, IconSun,
   IconTie, IconUpload, IconUsers, IconX, IconZoomScan,
 } from "@tabler/icons-react";
@@ -31,6 +32,9 @@ export const SIMGE = {
   cikis: IconPower,
   acik: IconSun,
   koyu: IconMoon,
+  // Giriş ekranında parolayı göster/gizle (kullanıcının 2026-12-07'de onayladığı ekleme)
+  parolaGoster: IconEye,
+  parolaGizle: IconEyeOff,
   // Roller (kullanıcının 2026-11-01'de onayladığı seçim)
   stajyer: IconBackpack,
   avukat: IconTie,

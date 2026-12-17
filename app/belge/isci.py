@@ -12,17 +12,21 @@ aynı görevi iki işçi almaz.
     python -m app.belge.isci --tek-sefer  # bekleyenleri işler ve çıkar
 
 Günlüğe yalnızca görev kimlikleri yazılır; dosya adı veya belge içeriği yazılmaz.
+
+Sürekli çalışan işçi, ayrı bir iş parçacığından ISCI_NABIZ_SANIYE aralıkla isci_nabzi tablosuna
+nabız yazar (uzun bir analiz sırasında da). Nabız eskiyse arayüz işçinin çalışmadığını bildirir.
 """
 
 import argparse
 import logging
+import os
 import signal
 import threading
 from collections.abc import Callable
 from contextlib import AbstractContextManager
 from uuid import UUID
 
-from sqlalchemy import Connection
+from sqlalchemy import Connection, text
 
 from app import ayarlar
 from app.belge.api import depolama_al
@@ -33,6 +37,29 @@ from app.db import engine
 gunluk = logging.getLogger("app.belge.isci")
 
 IslemAc = Callable[[], AbstractContextManager[Connection]]
+
+
+def nabiz_yaz(conn: Connection, adimlar: tuple[str, ...], *, ilk: bool = False) -> None:
+    """İşçinin çalıştığını kaydeder. İşçi görev türleriyle tanınır; yeniden başlayan işçi aynı satırı kullanır."""
+    conn.execute(
+        text("INSERT INTO isci_nabzi (adimlar, pid) VALUES (:a, :p) ON CONFLICT (adimlar) DO UPDATE SET "
+             "son_nabiz = now(), pid = EXCLUDED.pid"
+             + (", baslangic = now()" if ilk else "")),
+        {"a": ",".join(adimlar), "p": os.getpid()},
+    )
+
+
+def nabiz_dongusu(islem_ac: IslemAc, adimlar: tuple[str, ...], dur: threading.Event, aralik: float) -> None:
+    ilk = True
+    while True:
+        try:
+            with islem_ac() as conn:
+                nabiz_yaz(conn, adimlar, ilk=ilk)
+            ilk = False
+        except Exception:
+            gunluk.warning("Nabız yazılamadı; %s sn sonra yeniden denenecek.", aralik)
+        if dur.wait(aralik):
+            return
 
 
 def bekleyenleri_isle(
@@ -104,6 +131,8 @@ def main(argv: list[str] | None = None) -> None:
 
     signal.signal(signal.SIGINT, durdur)
     signal.signal(signal.SIGTERM, durdur)
+    threading.Thread(target=nabiz_dongusu, args=(engine().begin, adimlar, dur, ayarlar.ISCI_NABIZ_SANIYE),
+                     name="nabiz", daemon=True).start()
     calistir(engine().begin, depolama, dur, secenekler.bekleme, adimlar)
 
 

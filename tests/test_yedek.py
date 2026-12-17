@@ -155,3 +155,43 @@ def test_yonetim_yedek_durumu_ve_uyari(tmp_path, monkeypatch, web, buro):  # noq
     assert d["uyari"] is True and d["son_deneme"]["mesaj"] == "pg_dump başarısız"
     assert d["son_basarili"]["klasor"] == "yedek-x"
     assert _oturum("avk@ornek.test").get("/yonetim/yedek").status_code == 403
+
+
+# --- Yarıda kesilen deneme -------------------------------------------------------
+
+def _gunluk(kok, *kayitlar):
+    kok.mkdir(parents=True, exist_ok=True)
+    (kok / "yedek-gunlugu.jsonl").write_text("\n".join(json.dumps(k) for k in kayitlar) + "\n", encoding="utf-8")
+
+
+def test_sonucu_yazilmamis_eski_deneme_yarida_kesilmis_sayilir(tmp_path):
+    _gunluk(tmp_path, {"zaman": "2026-11-23T18:30:18+03:00", "durum": "basarili", "klasor": "yedek-20261123-183016"},
+            {"zaman": "2026-12-03T18:53:30+03:00", "durum": "basladi"})
+    d = durum(tmp_path)
+    assert d["son_deneme"]["durum"] == "hata" and "yarıda kesildi" in d["son_deneme"]["mesaj"]
+    assert d["son_basarili"]["klasor"] == "yedek-20261123-183016"
+
+
+def test_yeni_baslamis_deneme_suruyor_sayilir(tmp_path):
+    from datetime import datetime
+    _gunluk(tmp_path, {"zaman": datetime.now().astimezone().isoformat(timespec="seconds"), "durum": "basladi"})
+    assert durum(tmp_path)["son_deneme"]["durum"] == "suruyor"
+
+
+def test_otomatik_once_basladi_sonra_sonucu_yazar_ve_yarim_klasoru_temizler(tmp_path, depolama_kok, monkeypatch):
+    kok = tmp_path / "yedekler"
+    yarim = kok / "yedek-20261203-185330.yaziliyor"
+    yarim.mkdir(parents=True)
+    eski = 1_700_000_000
+    os.utime(yarim, (eski, eski))                     # bir saatten eski: yarıda kesilmiş yedekten kalan
+    yabanci = kok / "baska.yaziliyor"
+    yabanci.mkdir()
+    os.utime(yabanci, (eski, eski))                   # bu aracın adı değil: dokunulmaz
+    monkeypatch.setattr(ayarlar, "depolama_koku", lambda: depolama_kok)
+    monkeypatch.setattr(yedek_mod, "dogrula", lambda yol, **_: Dogrulama(
+        json.loads((yol / MANIFEST).read_text(encoding="utf-8")), dogrulanan_belge=1))
+    assert otomatik(kok, sakla=None)["durum"] == "basarili"
+    satirlar = [json.loads(s)["durum"] for s in (kok / "yedek-gunlugu.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert satirlar == ["basladi", "basarili"]
+    assert not yarim.exists() and yabanci.exists()
+    assert durum(kok)["son_deneme"]["durum"] == "basarili"

@@ -10,12 +10,15 @@
 """
 
 import json
+from dataclasses import asdict
 
 from sqlalchemy import Connection, text
 
 from app import ayarlar
+from app.analiz import iddia
 from app.analiz.celiski import CeliskiBulgusu, celiskileri_bul, etiket_bul
 from app.analiz.cikarim import Bulgu, ad_anahtari, bulgulari_cikar
+from app.analiz.dilekce_model import ISTEM_SURUMU, model_ile_bolumle
 from app.analiz.modeller import model_olustur
 
 _AY_ADI = ["", "Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim",
@@ -48,7 +51,7 @@ def analiz_uygula(conn: Connection, analiz_id) -> int:
     c = conn.execute(
         text(
             "SELECT ac.id, ac.dava_dosyasi_id, ac.belge_id, ac.model_saglayici, ac.model_adi, "
-            "b.ozel_nitelikli, b.ozel_nitelik_onay_zamani "
+            "b.orijinal_ad, b.ozel_nitelikli, b.ozel_nitelik_onay_zamani "
             "FROM analiz_calistirmasi ac JOIN belge b ON b.id = ac.belge_id WHERE ac.id = :a"
         ),
         {"a": analiz_id},
@@ -66,6 +69,7 @@ def analiz_uygula(conn: Connection, analiz_id) -> int:
 
     model = model_olustur(f"{c.model_saglayici}:{c.model_adi}")
     sonuc = bulgulari_cikar(model, [s.metin for s in sayfalar])
+    _dilekceyi_bolumle(conn, c, model, sayfalar)
 
     # Avukatın incelenmemiş bulgulara seçtiği etiketler, bulgular yeniden oluşturulunca aynı
     # konuma (sayfa + karakter aralığı) geri yazılmak üzere saklanır
@@ -124,6 +128,32 @@ def analiz_uygula(conn: Connection, analiz_id) -> int:
     )
     celiskileri_guncelle(conn, c.dava_dosyasi_id)
     return kaydedilen
+
+
+def _dilekceyi_bolumle(conn: Connection, c, model, sayfalar) -> None:
+    """Dilekçeye benzeyen belgede iddiaları ve delil kalemlerini modelle ayırıp saklar (iddia haritası için)."""
+    iddia_sayfalari = [iddia.Sayfa(s.sayfa_no, s.metin) for s in sayfalar]
+    if not iddia.dilekce_olabilir(c.orijinal_ad, iddia_sayfalari):
+        conn.execute(text("DELETE FROM dilekce_bolumu WHERE belge_id = :b"), {"b": c.belge_id})
+        return
+    bolum, reddedilen = model_ile_bolumle(model, iddia_sayfalari)
+
+    def parcalar(ps):
+        return json.dumps([asdict(p) for p in ps], ensure_ascii=False)
+
+    conn.execute(
+        text(
+            "INSERT INTO dilekce_bolumu (belge_id, analiz_calistirmasi_id, model_saglayici, model_adi, istem_surumu, "
+            "iddialar, deliller, reddedilen) VALUES (:b, :a, :s, :m, :i, CAST(:id AS JSONB), CAST(:de AS JSONB), "
+            "CAST(:r AS JSONB)) ON CONFLICT (belge_id) DO UPDATE SET analiz_calistirmasi_id = EXCLUDED.analiz_calistirmasi_id, "
+            "model_saglayici = EXCLUDED.model_saglayici, model_adi = EXCLUDED.model_adi, "
+            "istem_surumu = EXCLUDED.istem_surumu, iddialar = EXCLUDED.iddialar, deliller = EXCLUDED.deliller, "
+            "reddedilen = EXCLUDED.reddedilen, olusturma = now()"
+        ),
+        {"b": c.belge_id, "a": c.id, "s": c.model_saglayici, "m": c.model_adi, "i": ISTEM_SURUMU,
+         "id": parcalar(bolum.iddialar), "de": parcalar(bolum.deliller),
+         "r": json.dumps(reddedilen, ensure_ascii=False)},
+    )
 
 
 def _kaydet(conn: Connection, c, b: Bulgu, sayfa) -> None:

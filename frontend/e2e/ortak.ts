@@ -18,7 +18,7 @@ export const ek = () => Math.random().toString(36).slice(2, 7);
 export async function girisYap(page: Page, ePosta: string, parola = DEMO_PAROLA) {
   await page.goto("/giris");
   await page.getByLabel("E-posta").fill(ePosta);
-  await page.getByLabel("Parola").fill(parola);
+  await page.getByLabel("Parola", { exact: true }).fill(parola);
   await page.getByRole("button", { name: "Giriş yap" }).click();
 }
 

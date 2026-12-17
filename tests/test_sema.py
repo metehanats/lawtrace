@@ -17,7 +17,7 @@ BEKLENEN_TABLOLAR = {
     "buro", "kullanici", "muvekkil", "dava_dosyasi", "dosya_erisim",
     "belge", "belge_sayfa", "isleme_gorevi", "analiz_calistirmasi",
     "bulgu", "kaynak_alinti", "bulgu_inceleme", "uyusmazlik",
-    "olay", "iddia", "delil_baglantisi", "denetim_kaydi",
+    "olay", "iddia", "delil_baglantisi", "denetim_kaydi", "isci_nabzi",
 }
 
 

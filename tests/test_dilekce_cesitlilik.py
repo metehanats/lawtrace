@@ -16,8 +16,10 @@ from dilekce_olcum import olc  # noqa: E402
 
 def test_gelistirme_seti_gerilemez():
     s = olc(GELISTIRME, ayrinti=False)
-    assert s["iddia"] == [36, 0, 0]          # doğru, fazla, kaçan
-    assert s["delil"] == [51, 0, 0]
-    assert s["etiket"] == [26, 35]   # eski saklı setin etiketleri: sözlük genelleşmiyor
-    # "Personel dosyası" bilerek açık bırakıldı (taraftaki belge mi, getirtilecek kayıt mı belirsiz)
-    assert s["delil_tur"] == [50, 51]
+    assert s["iddia"] == [51, 9, 12]          # doğru, fazla, kaçan
+    assert s["delil"] == [84, 5, 4]
+    assert s["etiket"] == [47, 48]   # 2026-12-17: sözlük genişletildi (koşullu kalıplar); kalan: bölünmüş satır
+    # Kurallar; 2026-12-10 itibarıyla geliştirmede üçüncü saklı set de var (kurallar ona göre ayarlanmadı,
+    # bölümleme artık modelle yapılıyor; bu değerler kural yedeğinin gerilemediğini gösterir).
+    # 2026-12-11: delil türü kuralı yenilendi; "Personel dosyası" ve "Ticari defter ve kayıtlar" artık eksik
+    assert s["delil_tur"] == [84, 84]

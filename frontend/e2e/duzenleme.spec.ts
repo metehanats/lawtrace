@@ -61,6 +61,9 @@ test("dava açılır, belge yüklenir; kapatılınca salt okunur olur, yeniden a
     name: "sentetik-dilekce.pdf", mimeType: "application/pdf", buffer: pdf("Sentetik dilekce"),
   });
   await expect(page.getByRole("cell", { name: /sentetik-dilekce\.pdf/ })).toBeVisible();
+  // Test ortamında belge işleme işçisi çalışmıyor: yüklenen belge işlenmeyecek, sayfa bunu söylemeli
+  await page.reload();
+  await expect(page.getByText(/Belge işleme durmuş görünüyor\. \d+ görev bekliyor/)).toBeVisible();
 
   // Kapat
   await page.getByRole("link", { name: "Düzenle" }).click();

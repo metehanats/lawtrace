@@ -22,30 +22,39 @@ from itertools import combinations
 from app.analiz.cikarim import ad_anahtari, tr_kucuk
 
 # (etiket adı, metinde aranan kalıplar). Kalıplar Türkçe küçük harfle, kelime başından eşleşir.
+# Kalıp (kalıp, koşul) çiftiyse yalnızca aynı cümlede koşul kelimesi de (kelime başından) geçtiğinde sayılır.
 # Ek alınca değişen son harfler kalıba konmaz: "alacak" → "alacağın" (k→ğ) olduğu için "asıl alaca".
 TEK_DEGERLI_ETIKETLER = {
     "tutar": [
-        ("dava değeri", ["dava değeri", "dava değerimiz", "harca esas"]),
+        ("dava değeri", ["dava değeri", "dava değerimiz", "harca esas", "harç değeri"]),
         ("asıl alacak", ["asıl alaca"]),
         ("talep edilen toplam", ["toplam alaca", "toplam talep", "toplam tutar", "toplamı", "alacak tutar",
-                                 "talep miktar"]),
+                                 "talep miktar", "talep ettiği", "talep ettiğimiz"]),
         ("cezai şart", ["cezai şart"]),
         ("kıdem tazminatı", ["kıdem tazminatı"]),
         ("ihbar tazminatı", ["ihbar tazminatı"]),
-        ("son ücret", ["son brüt ücret", "son net ücret", "son aylık", "aylık brüt ücret", "son ücret"]),
+        ("son ücret", ["son brüt ücret", "son net ücret", "son aylık", "aylık brüt ücret", "son ücret",
+                       "son brüt maaş", "son net maaş", "son maaş", "aylık brüt maaş"]),
         ("depozito", ["depozito", "kapora"]),
         ("vekalet ücreti", ["vekalet ücreti"]),
+        ("hasar bedeli", ["hasar bedeli", "hasar tutar"]),
+        # "48.900,00 TL bedelli mobilya takımı satın almıştır": yalnızca cümlede satış geçiyorsa
+        ("satış bedeli", ["satış bedeli", ("bedelli", "sat")]),
     ],
     "tarih": [
         # "imzala" gövdesi: imzalamış, imzalanmış, imzaladı, imzalandı
         # "akded" gövdesi: akdedilmiş, akdedildiği
         ("sözleşme tarihi", ["sözleşme tarihi", "sözleşme imzala", "sözleşmesi imzala", "sözleşmenin imzala",
-                             "sözleşme ile", "sözleşme akded", "sözleşmesi akded", "sözleşmenin akded"]),
-        ("kira başlangıç tarihi", ["kira başlangıç", "başlangıç tarihli kira"]),
+                             "sözleşme ile", "sözleşmesi ile", "sözleşmesiyle", "sözleşme akded",
+                             "sözleşmesi akded", "sözleşmenin akded"]),
+        # "01.05.2019 başlangıç tarihli sözleşme ile kiralamıştır": yalnızca cümlede kira geçiyorsa
+        ("kira başlangıç tarihi", ["kira başlangıç", "başlangıç tarihli kira", ("başlangıç tarihli", "kira"),
+                                   ("başlangıçlı", "kira")]),
         ("olay tarihi", ["olay tarihi", "kaza", "çarpma"]),
         ("ihtarname tarihi", ["ihtarname", "ihtar"]),
         ("tebliğ tarihi", ["tebliğ"]),
-        ("işe başlama tarihi", ["işe başla", "çalışmaya başla", "işe giriş"]),
+        # "12.09.2016 tarihinden itibaren … çalışmıştır"
+        ("işe başlama tarihi", ["işe başla", "çalışmaya başla", "işe giriş", ("itibaren", "çalış")]),
         ("fesih tarihi", ["fesih", "feshedil", "işten çıkar", "iş akdi sona"]),
         ("teslim tarihi", ["teslim tarihi", "teslim edil"]),
         ("dava tarihi", ["dava tarihi", "dava açıl"]),
@@ -64,7 +73,10 @@ ONCELIK = {"ihtarname tarihi": "tebliğ tarihi"}
 # İki parçalı etiket: değer araya girer ("Sözleşme 03.11.2024 tarihinde imzalanmıştır")
 # (etiket, değerden önce gelen sözcük, değerden sonra gelen fiil gövdeleri)
 IKI_PARCALI = [("tarih", "sözleşme tarihi", "sözleşme", ("imzala", "akded"))]
-_CUMLE_SINIRI = re.compile(r"[.!?;](?=\s)")
+# Cümle sonu ya da alan ayracı ("Yatış: 20.01.2025 · Taburcu: 24.01.2025", "… | …")
+_CUMLE_SINIRI = re.compile(r"[.!?;](?=\s)|\s[·|•](?=\s)")
+# "Taburcu:" / "taburcu tarihi :" gibi iki noktayla biten etiket kendinden SONRAKİ değeri tanımlar
+_SONRAKI_DEGERIN_ETIKETI = re.compile(r"[^\W\d]*(?:\s+tarihi?)?\s*:")
 
 
 @dataclass
@@ -91,10 +103,15 @@ class Celiski:
     ciddiyet: str            # dusuk | orta | yuksek
 
 
+def _kelime_basi(k: str) -> re.Pattern:
+    return re.compile(r"(?<![a-zçğıöşü])" + re.escape(k))
+
+
 def _kaliplar(tur: str):
     for etiket, kaliplar in TEK_DEGERLI_ETIKETLER.get(tur, []):
         for k in kaliplar:
-            yield etiket, re.compile(r"(?<![a-zçğıöşü])" + re.escape(k))
+            kalip, kosul = k if isinstance(k, tuple) else (k, None)
+            yield etiket, _kelime_basi(kalip), kosul and _kelime_basi(kosul)
 
 
 def etiket_bul(sayfa_metni: str, deger_bas: int, deger_bit: int, tur: str) -> str | None:
@@ -113,12 +130,16 @@ def etiket_bul(sayfa_metni: str, deger_bas: int, deger_bit: int, tur: str) -> st
     d_bas, d_bit = deger_bas - pencere_bas, deger_bit - pencere_bas
     en_iyi: tuple[int, str] | None = None
     gorulen: set[str] = set()
-    for etiket, kalip in _kaliplar(tur):
+    for etiket, kalip, kosul in _kaliplar(tur):
+        if kosul is not None and not kosul.search(pencere):
+            continue
         for m in kalip.finditer(pencere):
             # Etiket ile değer arasındaki boşluk; önde olan etiket hafifçe tercih edilir
             if m.end() <= d_bas:
                 uzaklik = d_bas - m.end()
             elif m.start() >= d_bit:
+                if _SONRAKI_DEGERIN_ETIKETI.match(pencere, m.end()):
+                    continue
                 uzaklik = m.start() - d_bit + 5
             else:
                 continue

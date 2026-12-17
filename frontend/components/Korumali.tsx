@@ -7,10 +7,11 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useState } from "react";
 import HosGeldiniz, { Karsilama, karsilamaOku, karsilamaSil } from "@/components/HosGeldiniz";
+import IsciUyarisi from "@/components/IsciUyarisi";
 import ParolaDegistir from "@/components/ParolaDegistir";
 import { Rol, Simge } from "@/components/Simgeler";
 import TemaAnahtari from "@/components/TemaAnahtari";
-import { api, Kullanici, OturumYok } from "@/lib/api";
+import { api, API_KAPALI, Kullanici, OturumYok } from "@/lib/api";
 
 const KullaniciBaglami = createContext<Kullanici | null>(null);
 
@@ -72,7 +73,7 @@ export default function Korumali({ children }: { children: React.ReactNode }) {
   if (hata) {
     return (
       <main className="kap">
-        <div className="bildirim hata">Sunucuya ulaşılamadı: {hata}</div>
+        <div className="bildirim hata">{hata === API_KAPALI ? hata : `Sunucuya ulaşılamadı: ${hata}`}</div>
       </main>
     );
   }
@@ -115,7 +116,12 @@ export default function Korumali({ children }: { children: React.ReactNode }) {
       </header>
       <main className="kap">
         {/* Geçici parolayla girildiyse hangi sayfa açılırsa açılsın önce parola belirlenir */}
-        {kullanici.parola_degismeli ? <ParolaDegistir zorunlu bitti={yukle} /> : children}
+        {kullanici.parola_degismeli ? <ParolaDegistir zorunlu bitti={yukle} /> : (
+          <>
+            <IsciUyarisi yonetici={kullanici.rol === "yonetici"} />
+            {children}
+          </>
+        )}
       </main>
     </KullaniciBaglami.Provider>
   );

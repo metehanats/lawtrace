@@ -257,8 +257,16 @@ def iddia_haritasi(
     ):
         celiskiler.setdefault(s.a, []).append((s.aciklama, s.b))
         celiskiler.setdefault(s.b, []).append((s.aciklama, s.a))
+    model_bolumleri = {
+        s.belge_id: {"iddialar": s.iddialar, "deliller": s.deliller}
+        for s in conn.execute(
+            text("SELECT belge_id, iddialar, deliller FROM dilekce_bolumu WHERE belge_id = ANY(:b)"),
+            {"b": acik_idler},
+        )
+    } if acik_idler else {}
     haritalar = iddia.harita_olustur(
-        [iddia.DosyaBelgesi(b.id, b.orijinal_ad, sayfalar.get(b.id, [])) for b in belgeler], bulgular, celiskiler)
+        [iddia.DosyaBelgesi(b.id, b.orijinal_ad, sayfalar.get(b.id, [])) for b in belgeler], bulgular, celiskiler,
+        model_bolumleri)
     denetim_yaz(conn, buro_id=buro_id, kullanici_id=kullanici_id, eylem="goruntuleme", hedef_tur="iddia_haritasi",
                 hedef_id=dava_id, ip_adresi=ip_adresi)
     return [

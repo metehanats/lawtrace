@@ -28,3 +28,6 @@ desktop.ini
 pgdata/
 depolama/
 *.log
+
+# Üretilen kılavuz PDF'i (araclar/kilavuz_pdf.py)
+docs/kilavuz/LawTrace-Kilavuz.pdf

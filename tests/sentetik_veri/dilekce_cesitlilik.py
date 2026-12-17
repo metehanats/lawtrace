@@ -240,7 +240,7 @@ ESKI_SAKLI = [
 GELISTIRME = GELISTIRME + ESKI_SAKLI
 
 
-SAKLI = [
+ESKI_SAKLI_2 = [
     Dilekce(
         "Yeni saklı 1 - parantezli numaralar, tireli delil listesi",
         "İZMİR NÖBETÇİ ASLİYE TİCARET MAHKEMESİ'NE\n\nDAVACI : Ege Tekstil A.Ş.\nVEKİLİ : Av. Murat Er\n"
@@ -299,5 +299,247 @@ SAKLI = [
         iddialar=["Müvekkil şirket, 15.07.2024", "Teminat konusu iş", "Davalı faktoring şirketi"],
         deliller=[("Çek fotokopisi", "eksik"), ("Taraflar arasındaki yazışmalar", "eksik"),
                   ("Davalı şirket kayıtları", "dis_kaynak"), ("Yemin", "belge_disi")],
+    ),
+]
+
+GELISTIRME = GELISTIRME + ESKI_SAKLI_2
+
+
+# 2026-12-10: Üçüncü saklı set. Düzeltmelerden ÖNCE yazıldı ve donduruldu; bu set yazılırken
+# app/analiz/iddia.py'ye bakılmadı. Ölçümden sonra bu sete göre kural değiştirilirse yeni bir set gerekir.
+ESKI_SAKLI_3 = [
+    Dilekce(
+        "Saklı-3 1 - eser sözleşmesi, küçük harfli parantezli maddeler",
+        "ANTALYA 3. ASLİYE TİCARET MAHKEMESİ'NE\n\nDAVACI : Akdeniz Yapı Taahhüt Ltd. Şti.\n"
+        "DAVALI : Sahil Otelcilik A.Ş.\nDAVA DEĞERİ : 412.500,00 TL\n\n"
+        "OLAYLARIN ÖZETİ :\n"
+        "a) Taraflar arasında 10.01.2024 tarihinde otel tadilatına ilişkin eser sözleşmesi imzalanmıştır.\n"
+        "b) Müvekkil işi süresinde bitirmiş, yapılan işler 30.04.2024 tarihli tutanakla teslim edilmiştir.\n"
+        "c) Davalı hakediş bedelinin 412.500,00 TL'lik kısmını ödememiştir.\n\n"
+        "HUKUKİ SEBEPLER : TBK md. 470 vd.\n\n"
+        "DELİLLER :\n"
+        "a) Eser sözleşmesi ve ekleri\nb) Hakediş raporları\nc) Teslim tutanağı\nd) Keşif ve bilirkişi incelemesi\n\n"
+        "SONUÇ VE İSTEM : Davanın kabulüne karar verilmesini arz ederiz.",
+        iddialar=["Taraflar arasında 10.01.2024", "Müvekkil işi süresinde", "Davalı hakediş bedelinin"],
+        deliller=[("Eser sözleşmesi ve ekleri", "eksik"), ("Hakediş raporları", "eksik"),
+                  ("Teslim tutanağı", "eksik"), ("Keşif ve bilirkişi incelemesi", "belge_disi")],
+        etiketler=[("412.500,00 TL", "tutar", "dava değeri"), ("10.01.2024", "tarih", "sözleşme tarihi")],
+    ),
+    Dilekce(
+        "Saklı-3 2 - işçilik, birleşik başlık ve numarasız paragraflar",
+        "KOCAELİ 1. İŞ MAHKEMESİ'NE\n\nDAVACI : Kemal Arslan\nDAVALI : Marmara Metal San. A.Ş.\n\n"
+        "AÇIKLAMALAR VE HUKUKİ DEĞERLENDİRME\n"
+        "Müvekkil davalı işyerinde 03.06.2018 tarihinden itibaren kaynak ustası olarak çalışmıştır.\n\n"
+        "İş akdi 28.02.2025 tarihinde haklı bir neden gösterilmeden işveren tarafından feshedilmiştir.\n\n"
+        "Müvekkilin kıdem ve ihbar tazminatları ile fazla mesai ücretleri ödenmemiştir.\n\n"
+        "DELİLLER\nSGK hizmet dökümü, işyeri şahsi sicil dosyası, ücret bordroları, tanık beyanları ve her türlü yasal delil.\n\n"
+        "NETİCE VE TALEP\nFazlaya ilişkin haklarımız saklı kalmak kaydıyla davanın kabulünü talep ederiz.",
+        iddialar=["Müvekkil davalı işyerinde", "İş akdi 28.02.2025", "Müvekkilin kıdem ve ihbar"],
+        deliller=[("SGK hizmet dökümü", "dis_kaynak"), ("işyeri şahsi sicil dosyası", "dis_kaynak"),
+                  ("ücret bordroları", "eksik"), ("tanık beyanları", "belge_disi"),
+                  ("her türlü yasal delil", "belge_disi")],
+        etiketler=[("03.06.2018", "tarih", "işe başlama tarihi"), ("28.02.2025", "tarih", "fesih tarihi")],
+    ),
+    Dilekce(
+        "Saklı-3 3 - itirazın iptali, iki düzeyli numaralar",
+        "ANKARA 5. ASLİYE TİCARET MAHKEMESİ'NE\n\nDAVACI : Başkent Ofis Malzemeleri A.Ş.\n"
+        "DAVALI : Yıldız Danışmanlık Ltd. Şti.\nKONU : İtirazın iptali ve icra inkar tazminatı talebidir.\n\n"
+        "MADDİ VAKIALAR\n"
+        "1.1. Müvekkil şirket davalıya 2024 yılında büro mobilyası satmış ve teslim etmiştir.\n"
+        "1.2. Satış bedeli olan 74.800,00 TL için davalı aleyhine icra takibi başlatılmıştır.\n"
+        "1.3. Davalı borca haksız olarak itiraz etmiş ve takip durmuştur.\n\n"
+        "DELİLLER\n1. İcra dosyası\n2. Faturalar ve irsaliyeler\n3. Ticari defterler\n4. Bilirkişi incelemesi\n\n"
+        "SONUÇ VE İSTEM : İtirazın iptaline karar verilmesini arz ederiz.",
+        iddialar=["Müvekkil şirket davalıya 2024", "Satış bedeli olan", "Davalı borca haksız"],
+        deliller=[("İcra dosyası", "dis_kaynak"), ("Faturalar ve irsaliyeler", "eksik"),
+                  ("Ticari defterler", "eksik"), ("Bilirkişi incelemesi", "belge_disi")],
+        # 2026-12-17: "satış bedeli" etiketi eklendi; önceki beklenti (None) o etiket yokken yazılmıştı
+        etiketler=[("74.800,00 TL", "tutar", "satış bedeli")],
+    ),
+    Dilekce(
+        "Saklı-3 4 - tahliye, Romen rakamlı maddeler ve noktalı virgüllü delil",
+        "ESKİŞEHİR 2. SULH HUKUK MAHKEMESİ'NE\n\nDAVACI : Fatma Yücel\nDAVALI : Okan Demir\n\n"
+        "AÇIKLAMALAR :\n"
+        "I. Davalı, müvekkile ait dükkanı 01.09.2022 başlangıç tarihli sözleşme ile kiralamıştır.\n"
+        "II. Davalı 2025 yılının ocak, şubat ve mart aylarına ait kira bedellerini ödememiştir.\n"
+        "III. Davalıya 07.04.2025 tarihinde ihtarname gönderilmiş, verilen sürede ödeme yapılmamıştır.\n\n"
+        "DELİLLER : Kira sözleşmesi; ihtarname ve tebliğ şerhi; banka hesap dökümleri; tanık.\n\n"
+        "SONUÇ : Davalının taşınmazdan tahliyesine karar verilmesini talep ederiz.",
+        iddialar=["Davalı, müvekkile ait", "Davalı 2025 yılının", "Davalıya 07.04.2025"],
+        deliller=[("Kira sözleşmesi", "eksik"), ("ihtarname ve tebliğ şerhi", "eksik"),
+                  ("banka hesap dökümleri", "dis_kaynak"), ("tanık", "belge_disi")],
+        etiketler=[("01.09.2022", "tarih", "kira başlangıç tarihi"), ("07.04.2025", "tarih", "ihtarname tarihi")],
+    ),
+    Dilekce(
+        "Saklı-3 5 - cevap, tireli savunma maddeleri",
+        "İZMİR 6. ASLİYE HUKUK MAHKEMESİ'NE\n\nESAS NO : 2025/877\nDAVALI : Gül Aydın\n\n"
+        "ESASA İLİŞKİN CEVAPLARIMIZ\n"
+        "- Davacının iddia ettiği 15.000,00 TL'lik borç hiçbir zaman doğmamıştır.\n"
+        "- Müvekkil davacıdan herhangi bir ödünç para almamış, imzası da bulunmamaktadır.\n"
+        "- Davacının sunduğu senet sahtedir ve imza incelemesi yapılmalıdır.\n\n"
+        "DELİLLER\n- İmza incelemesi için bilirkişi\n- Müvekkilin banka hesap hareketleri\n- Yemin\n\n"
+        "SONUÇ VE İSTEM : Davanın reddine karar verilmesini arz ederiz.",
+        iddialar=["Davacının iddia ettiği", "Müvekkil davacıdan herhangi", "Davacının sunduğu senet"],
+        deliller=[("İmza incelemesi için bilirkişi", "belge_disi"),
+                  ("Müvekkilin banka hesap hareketleri", "dis_kaynak"), ("Yemin", "belge_disi")],
+        etiketler=[("15.000,00 TL", "tutar", None)],
+    ),
+]
+
+GELISTIRME = GELISTIRME + ESKI_SAKLI_3
+
+
+# 2026-12-10: Dördüncü saklı set. Model ile bölümleme yazılmadan ÖNCE yazıldı ve donduruldu;
+# istem bu sete bakılarak ayarlanmaz. Kurallar için de saklıdır.
+SAKLI = [
+    Dilekce(
+        "Saklı-4 1 - ödeme emrine itiraz, alt başlıklı açıklamalar",
+        "GAZİANTEP 1. İCRA HUKUK MAHKEMESİ'NE\n\nDAVACI (BORÇLU) : Deniz Çelik\n"
+        "DAVALI (ALACAKLI) : Anadolu Finans A.Ş.\n\n"
+        "AÇIKLAMALARIMIZ\n"
+        "§1 Müvekkil aleyhine 2025/3381 sayılı dosya ile kambiyo senetlerine özgü takip başlatılmıştır.\n"
+        "§2 Takibe dayanak bono üzerindeki imza müvekkile ait değildir.\n"
+        "§3 Ödeme emri müvekkile 14.05.2025 tarihinde tebliğ edilmiş, süresinde itiraz edilmektedir.\n\n"
+        "HUKUKİ SEBEPLER : İİK md. 168 vd.\n\n"
+        "DELİLLER : İcra dosyası, bono aslı, imza incelemesi, her türlü delil.\n\n"
+        "SONUÇ VE İSTEM : Takibin durdurulmasına karar verilmesini arz ederiz.",
+        iddialar=["Müvekkil aleyhine 2025/3381", "Takibe dayanak bono", "Ödeme emri müvekkile"],
+        deliller=[("İcra dosyası", "dis_kaynak"), ("bono aslı", "eksik"), ("imza incelemesi", "belge_disi"),
+                  ("her türlü delil", "belge_disi")],
+        etiketler=[("14.05.2025", "tarih", "tebliğ tarihi")],
+    ),
+    Dilekce(
+        "Saklı-4 2 - kat mülkiyeti, başlıkta 'olayın'",
+        "SAMSUN 3. SULH HUKUK MAHKEMESİ'NE\n\nDAVACI : Karadeniz Sitesi Yönetimi\nDAVALI : Hülya Erdem\n\n"
+        "OLAYIN ANLATIMI\n"
+        "Davalı sitemizdeki 12 numaralı dairenin malikidir ve 2024 yılı aidatlarını ödememiştir.\n\n"
+        "Kat malikleri kurulunun 20.01.2024 tarihli kararıyla aylık aidat 1.750,00 TL olarak belirlenmiştir.\n\n"
+        "Davalıya yapılan yazılı bildirimlere rağmen borç ödenmemiştir.\n\n"
+        "KANITLAR\n"
+        "Kat malikleri kurulu karar defteri\nAidat çizelgesi\nTapu kaydı\nTanık\n\n"
+        "İSTEM\nAidat borcunun faiziyle tahsiline karar verilmesini talep ederiz.",
+        iddialar=["Davalı sitemizdeki 12", "Kat malikleri kurulunun", "Davalıya yapılan yazılı"],
+        deliller=[("Kat malikleri kurulu karar defteri", "eksik"), ("Aidat çizelgesi", "eksik"),
+                  ("Tapu kaydı", "dis_kaynak"), ("Tanık", "belge_disi")],
+        etiketler=[("1.750,00 TL", "tutar", None)],
+    ),
+    Dilekce(
+        "Saklı-4 3 - cevap, numaralı ama satır bölünmüş maddeler",
+        "ADANA 4. TÜKETİCİ MAHKEMESİ'NE\n\nESAS NO : 2025/219\nDAVALI : Çukurova Elektronik Ltd. Şti.\n\n"
+        "CEVAP VE SAVUNMALARIMIZ :\n"
+        "1. Davacının satın aldığı cihaz 09.02.2025 tarihinde\nsağlam olarak teslim edilmiştir.\n"
+        "2. Cihazdaki arıza kullanıcı hatasından kaynaklanmakta olup\ngaranti kapsamı dışındadır.\n"
+        "3. Davacının talep ettiği 18.500,00 TL bedel iadesi koşulları oluşmamıştır.\n\n"
+        "DELİLLER : Satış faturası, teknik servis raporu, garanti belgesi, bilirkişi incelemesi.\n\n"
+        "SONUÇ : Davanın reddine karar verilmesini arz ederiz.",
+        iddialar=["Davacının satın aldığı cihaz", "Cihazdaki arıza kullanıcı", "Davacının talep ettiği"],
+        deliller=[("Satış faturası", "eksik"), ("teknik servis raporu", "eksik"), ("garanti belgesi", "eksik"),
+                  ("bilirkişi incelemesi", "belge_disi")],
+        etiketler=[("09.02.2025", "tarih", "teslim tarihi")],
+    ),
+    Dilekce(
+        "Saklı-4 4 - ortaklığın giderilmesi, Romen + harf karışık",
+        "TRABZON 2. SULH HUKUK MAHKEMESİ'NE\n\nDAVACI : Yusuf Akın\nDAVALILAR : Zeynep Akın, Hasan Akın\n\n"
+        "DAVANIN DAYANAĞI OLAN VAKIALAR\n"
+        "A. Ortakçeşme mahallesi 104 ada 7 parsel sayılı taşınmaz taraflara miras yoluyla intikal etmiştir.\n"
+        "B. Taraflar taşınmazın kullanımı konusunda anlaşamamaktadır.\n"
+        "C. Taşınmazın aynen taksimi mümkün olmadığından satış yoluyla ortaklığın giderilmesi gerekmektedir.\n\n"
+        "DELİL LİSTESİ\nI- Tapu kaydı\nII- Veraset ilamı\nIII- Keşif\nIV- Bilirkişi incelemesi\n\n"
+        "TALEP\nOrtaklığın satış suretiyle giderilmesine karar verilmesini talep ederiz.",
+        iddialar=["Ortakçeşme mahallesi 104", "Taraflar taşınmazın kullanımı", "Taşınmazın aynen taksimi"],
+        deliller=[("Tapu kaydı", "dis_kaynak"), ("Veraset ilamı", "eksik"), ("Keşif", "belge_disi"),
+                  ("Bilirkişi incelemesi", "belge_disi")],
+    ),
+]
+
+
+# 2026-12-11: Delil türü saklı seti. Delil türü kuralı değiştirilmeden ÖNCE yazıldı ve donduruldu.
+# Türler ilkeyle belirlendi: tarafın kendi elindeki belge → "eksik"; kurumda ya da karşı tarafta duran,
+# mahkemece getirtilecek kayıt → "dis_kaynak"; tanık, keşif, bilirkişi, yemin, inceleme talebi → "belge_disi".
+# Bağlama göre belirsiz kalemler (ör. "Personel dosyası": işveren mi sunar, getirtilir mi) konmadı.
+SAKLI_DELIL = [
+    Dilekce(
+        "Delil saklı 1 - işçilik alacağı",
+        "ESKİŞEHİR 1. İŞ MAHKEMESİ'NE\n\nDAVACI : Sinan Ateşli\nDAVALI : Anadolu Seramik A.Ş.\n\n"
+        "AÇIKLAMALAR\n1- Müvekkil davalı işyerinde 2019 yılından beri çalışmıştır.\n\n"
+        "DELİLLER\n- SGK hizmet kayıtları\n- Davalı işyerine ait puantaj kayıtları\n- Müvekkilin banka hesap ekstreleri\n"
+        "- Maaş bordroları\n- Tanık beyanları\n- Bilirkişi incelemesi\n\n"
+        "SONUÇ VE İSTEM : Davanın kabulünü talep ederiz.",
+        iddialar=["Müvekkil davalı işyerinde"],
+        deliller=[("SGK hizmet kayıtları", "dis_kaynak"), ("Davalı işyerine ait puantaj kayıtları", "dis_kaynak"),
+                  ("Müvekkilin banka hesap ekstreleri", "dis_kaynak"), ("Maaş bordroları", "eksik"),
+                  ("Tanık beyanları", "belge_disi"), ("Bilirkişi incelemesi", "belge_disi")],
+    ),
+    Dilekce(
+        "Delil saklı 2 - ticari alacak",
+        "KONYA 2. ASLİYE TİCARET MAHKEMESİ'NE\n\nDAVACI : Selçuk Ambalaj Ltd. Şti.\nDAVALI : Mevlana Gıda A.Ş.\n\n"
+        "AÇIKLAMALAR\n1- Müvekkil davalıya ambalaj malzemesi satmış, bedeli tahsil edilememiştir.\n\n"
+        "DELİLLER\n- Satış sözleşmesi\n- Faturalar ve sevk irsaliyeleri\n- Müvekkilin ticari defterleri\n"
+        "- Davalının ticari defterleri\n- Taraflar arasındaki e-posta yazışmaları\n- İcra dosyası\n- Yemin\n\n"
+        "SONUÇ VE İSTEM : Davanın kabulünü talep ederiz.",
+        iddialar=["Müvekkil davalıya ambalaj"],
+        deliller=[("Satış sözleşmesi", "eksik"), ("Faturalar ve sevk irsaliyeleri", "eksik"),
+                  ("Müvekkilin ticari defterleri", "eksik"), ("Davalının ticari defterleri", "dis_kaynak"),
+                  ("Taraflar arasındaki e-posta yazışmaları", "eksik"), ("İcra dosyası", "dis_kaynak"),
+                  ("Yemin", "belge_disi")],
+    ),
+    Dilekce(
+        "Delil saklı 3 - tazminat",
+        "DENİZLİ 3. ASLİYE HUKUK MAHKEMESİ'NE\n\nDAVACI : Gülay Sarı\nDAVALI : Ege Sigorta A.Ş.\n\n"
+        "AÇIKLAMALAR\n1- Müvekkil 03.03.2025 tarihli trafik kazasında yaralanmıştır.\n\n"
+        "DELİLLER\n- Hastane kayıtları\n- Cumhuriyet Başsavcılığı soruşturma dosyası\n- Kaza tespit tutanağı\n"
+        "- Tedavi giderlerine ait faturalar\n- Olay yeri fotoğrafları\n- Keşif\n- İsticvap\n\n"
+        "SONUÇ VE İSTEM : Davanın kabulünü talep ederiz.",
+        iddialar=["Müvekkil 03.03.2025 tarihli"],
+        deliller=[("Hastane kayıtları", "dis_kaynak"), ("Cumhuriyet Başsavcılığı soruşturma dosyası", "dis_kaynak"),
+                  ("Kaza tespit tutanağı", "eksik"), ("Tedavi giderlerine ait faturalar", "eksik"),
+                  ("Olay yeri fotoğrafları", "eksik"), ("Keşif", "belge_disi"), ("İsticvap", "belge_disi")],
+    ),
+    Dilekce(
+        "Delil saklı 4 - senede itiraz ve tapu",
+        "MERSİN 4. ASLİYE HUKUK MAHKEMESİ'NE\n\nDAVACI : Kadir Uslu\nDAVALI : Nesrin Uslu\n\n"
+        "AÇIKLAMALAR\n1- Davalının dayandığı senetteki imza müvekkile ait değildir.\n\n"
+        "DELİLLER\n- Senet aslı\n- El yazısı ve imza incelemesi\n- Tapu kayıtları\n- Vergi dairesi kayıtları\n"
+        "- Ödeme dekontları\n- Noter ihtarnamesi\n- Her türlü yasal delil\n\n"
+        "SONUÇ VE İSTEM : Davanın kabulünü talep ederiz.",
+        iddialar=["Davalının dayandığı senetteki"],
+        deliller=[("Senet aslı", "eksik"), ("El yazısı ve imza incelemesi", "belge_disi"),
+                  ("Tapu kayıtları", "dis_kaynak"), ("Vergi dairesi kayıtları", "dis_kaynak"),
+                  ("Ödeme dekontları", "eksik"), ("Noter ihtarnamesi", "eksik"),
+                  ("Her türlü yasal delil", "belge_disi")],
+    ),
+]
+
+
+# 2026-12-17: Etiket saklı seti. Etiket sözlüğü değiştirilmeden ÖNCE yazıldı ve donduruldu.
+# Her satır ayrı bir cümle; beklenen None: o değer tek değerli bir etiket taşımaz (yanlış etiket
+# yanlış çelişki doğurur). Kişi/kurum/tutar uydurmadır.
+SAKLI_ETIKET = [
+    Dilekce(
+        "Etiket saklı 1 - karışık",
+        "Taraflar arasında 14.03.2022 tarihinde imzalanan kira sözleşmesi ile dükkan kiralanmıştır.\n"
+        "Kira ilişkisi 01.04.2022 tarihinde başlamıştır.\n"
+        "Davacı 05.09.2017 tarihinde işe girmiş, depo sorumlusu olarak çalışmıştır.\n"
+        "İş akdi 30.06.2025 tarihinde işveren tarafından sona erdirilmiştir.\n"
+        "Müvekkilin aylık brüt maaşı en son 52.000,00 TL olarak ödenmiştir.\n"
+        "Davalıya keşide edilen ihtarname 11.02.2025 tarihinde tebliğ edilmiştir.\n"
+        "Bilirkişi incelemesinde faturaların toplam tutarı 212.400,00 TL olarak tespit edilmiştir.\n"
+        "Davalı 08.05.2025 tarihinde 25.000,00 TL ödeme yapmıştır.\n"
+        "Dava değeri olarak 187.400,00 TL gösterilmiştir.\n"
+        "Kaza 27.11.2024 günü saat 18.30 sularında meydana gelmiştir.\n"
+        "Mallar 19.12.2023 tarihinde alıcıya teslim edilmiştir.\n"
+        "Müvekkil toplam 187.400,00 TL alacağın tahsilini talep etmektedir.\n"
+        "Sözleşmenin 12. maddesinde 40.000,00 TL cezai şart öngörülmüştür.\n"
+        "Kiracı 2023 yılında 15.000,00 TL depozito vermiştir.\n"
+        "Davalının 22.10.2025 tarihli cevap dilekçesi dosyaya sunulmuştur.\n",
+        etiketler=[
+            ("14.03.2022", "tarih", "sözleşme tarihi"), ("01.04.2022", "tarih", "kira başlangıç tarihi"),
+            ("05.09.2017", "tarih", "işe başlama tarihi"), ("30.06.2025", "tarih", "fesih tarihi"),
+            ("52.000,00 TL", "tutar", "son ücret"), ("11.02.2025", "tarih", "tebliğ tarihi"),
+            ("212.400,00 TL", "tutar", None), ("08.05.2025", "tarih", None), ("25.000,00 TL", "tutar", None),
+            ("187.400,00 TL", "tutar", "dava değeri"), ("27.11.2024", "tarih", "olay tarihi"),
+            ("19.12.2023", "tarih", "teslim tarihi"), ("40.000,00 TL", "tutar", "cezai şart"),
+            ("15.000,00 TL", "tutar", "depozito"), ("22.10.2025", "tarih", None),
+        ],
     ),
 ]

@@ -7,6 +7,7 @@ import Link from "next/link";
 import { FormEvent, Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { Rol, Simge } from "@/components/Simgeler";
 import { useKullanici, useOturumHatasi } from "@/components/Korumali";
+import { useSistemDurumu } from "@/components/IsciUyarisi";
 import {
   api, ApiHatasi, BuroAyarlari, gonder, Kullanici, ROL, tarih, YedekDurumu, YonetimKullanicisi,
 } from "@/lib/api";
@@ -79,6 +80,8 @@ export default function YonetimSayfasi() {
       )} />}
       <div className="bosluk" />
       {yedek && <YedekKarti y={yedek} />}
+      <div className="bosluk" />
+      <IsciKarti />
       <div className="bosluk" />
 
       <div className="kart tablo-kap">
@@ -205,6 +208,29 @@ function AnalizAyari({ buro, mesgul, ayarla }: {
   );
 }
 
+function IsciKarti() {
+  const d = useSistemDurumu();
+  if (!d) return null;
+  return (
+    <div className="kart">
+      <h2>Belge işleme</h2>
+      <p style={{ margin: "0 0 6px" }}>
+        İşçi:{" "}
+        {d.isci_calisiyor
+          ? <span className="rozet hazir">Çalışıyor</span>
+          : <span className="rozet hata">Çalışmıyor</span>}{" "}
+        <span className="ipucu">
+          {d.son_nabiz ? `son sinyal ${tarih(d.son_nabiz)}` : "hiç sinyal alınmadı"} · bekleyen görev: {d.bekleyen_gorev}
+        </span>
+      </p>
+      <p className="ipucu" style={{ marginBottom: 0 }}>
+        İşçi yüklenen belgelerden metin çıkarır, taramaları OCR ile okur ve analizi yapar. Bilgisayar açılınca
+        <code> calistir\baslat.ps1</code> ile uygulamanın geri kalanıyla birlikte başlatılır.
+      </p>
+    </div>
+  );
+}
+
 function YedekKarti({ y }: { y: YedekDurumu }) {
   const hata = y.son_deneme?.durum === "hata" ? y.son_deneme : null;
   return (
@@ -220,6 +246,9 @@ function YedekKarti({ y }: { y: YedekDurumu }) {
         </p>
       ) : <p style={{ margin: "0 0 6px" }}>Henüz otomatik yedek alınmadı.</p>}
       {hata && <div className="bildirim hata">Son deneme başarısız ({tarih(hata.zaman)}): {hata.mesaj}</div>}
+      {y.son_deneme?.durum === "suruyor" && (
+        <div className="bildirim">Yedek şu anda alınıyor ({tarih(y.son_deneme.zaman)} başladı).</div>
+      )}
       {y.uyari && !hata && (
         <div className="bildirim uyari">Son 36 saatte başarılı yedek yok. Bilgisayar kapalı kalmış ya da görev çalışmamış olabilir.</div>
       )}

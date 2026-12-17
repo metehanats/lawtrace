@@ -295,3 +295,25 @@ CREATE INDEX idx_denetim_reddi ON denetim_kaydi (buro_id, kullanici_id, zaman)  
 -- Denetim kaydı yalnızca eklenebilir olsun. Bu kısıt uygulama rolüne uygulanmalıdır;
 -- tablo sahibi rol bu kısıtı aşabilir.
 REVOKE UPDATE, DELETE ON denetim_kaydi FROM PUBLIC;
+
+-- 0007: belge işleme işçisinin nabzı (büroya bağlı değil; işçi bilgisayar düzeyinde bir süreçtir)
+CREATE TABLE isci_nabzi (
+    adimlar     TEXT PRIMARY KEY,          -- işçinin aldığı görev türleri, virgülle
+    baslangic   TIMESTAMPTZ NOT NULL DEFAULT now(),
+    son_nabiz   TIMESTAMPTZ NOT NULL DEFAULT now(),
+    pid         INTEGER
+);
+
+-- Modelin dilekçeden ayırdığı iddialar ve delil kalemleri (0008). Her parça sayfada bulunmuş
+-- bir aralıktır: {"sayfa_no", "bas", "bit", "metin"}. İddia haritası bunu, yoksa kuralları kullanır.
+CREATE TABLE dilekce_bolumu (
+    belge_id                UUID PRIMARY KEY REFERENCES belge(id) ON DELETE CASCADE,
+    analiz_calistirmasi_id  UUID REFERENCES analiz_calistirmasi(id) ON DELETE SET NULL,
+    model_saglayici         TEXT NOT NULL,
+    model_adi               TEXT NOT NULL,
+    istem_surumu            TEXT NOT NULL,
+    iddialar                JSONB NOT NULL,
+    deliller                JSONB NOT NULL,
+    reddedilen              JSONB NOT NULL DEFAULT '[]',
+    olusturma               TIMESTAMPTZ NOT NULL DEFAULT now()
+);

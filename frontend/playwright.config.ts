@@ -9,7 +9,8 @@ import { defineConfig } from "@playwright/test";
 //   npm run e2e
 
 const API = "http://127.0.0.1:8100";
-const ARAYUZ = "http://localhost:3100";
+// 127.0.0.1: arayüz yalnızca bu bilgisayarı dinler (bkz. package.json --hostname)
+const ARAYUZ = "http://127.0.0.1:3100";
 const KOK = path.resolve(__dirname, "..");
 // Komutlar Windows'ta cmd.exe ile çalışır; göreli "../" yerine tam yol ve tırnak
 const python = `"${path.join(KOK, ".venv", "Scripts", "python.exe")}"`;
@@ -38,11 +39,11 @@ export default defineConfig({
       stdout: "ignore",
     },
     {
-      command: "npx next build && npx next start --port 3100",
+      command: "npx next build && npx next start --port 3100 --hostname 127.0.0.1",
       url: ARAYUZ + "/giris",
       timeout: 300_000,
       reuseExistingServer: false,
-      env: { NEXT_DIST_DIR: ".next-e2e", API_ADRESI: API },
+      env: { NEXT_DIST_DIR: ".next-e2e", API_ADRESI: API, NEXT_TELEMETRY_DISABLED: "1" },
       stdout: "ignore",
     },
   ],

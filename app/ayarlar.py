@@ -8,6 +8,9 @@ MAKS_BELGE_BOYUTU = int(os.environ.get("MAKS_BELGE_BOYUTU", 50 * 1024 * 1024))
 
 # İşçi, bekleyen görev yokken bu kadar saniye bekleyip yeniden bakar
 ISCI_BEKLEME_SANIYE = float(os.environ.get("ISCI_BEKLEME_SANIYE", 5))
+# İşçi bu aralıkla nabız yazar; nabzı bu süreden eski olan işçi çalışmıyor sayılır
+ISCI_NABIZ_SANIYE = float(os.environ.get("ISCI_NABIZ_SANIYE", 15))
+ISCI_NABIZ_ESIGI_SANIYE = float(os.environ.get("ISCI_NABIZ_ESIGI_SANIYE", 60))
 
 # Geçici hatada bir görev en fazla bu kadar kez denenir (ilk deneme dahil)
 MAKS_DENEME = int(os.environ.get("MAKS_DENEME", 3))
